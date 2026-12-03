@@ -1,12 +1,10 @@
 import React, { Fragment, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import {
   IconAlertTriangle,
   IconBan,
   IconCheck,
   IconCircleCheck,
-  IconCode,
   IconCopy,
   IconLoader2,
   IconPackage,
@@ -14,9 +12,6 @@ import {
   IconTerminal2
 } from '@tabler/icons';
 import Modal from 'components/Modal';
-import Button from 'ui/Button';
-import { saveCollectionSecurityConfig } from 'providers/ReduxStore/slices/collections/actions';
-import { findCollectionByPathname } from 'utils/collections';
 import StyledWrapper from './StyledWrapper';
 
 const PackageList = ({ items }) => (
@@ -67,18 +62,8 @@ const getInstallFailureMessage = (result) => {
 };
 
 const PostmanPackageReport = ({ report, collectionPath, onClose }) => {
-  const dispatch = useDispatch();
-  const collections = useSelector((state) => state.collections.collections);
-  const collection = useMemo(
-    () => findCollectionByPathname(collections, collectionPath),
-    [collections, collectionPath]
-  );
-  const sandboxMode = collection?.securityConfig?.jsSandboxMode || 'safe';
-  const isDeveloperMode = sandboxMode === 'developer';
-
   const [installing, setInstalling] = useState(false);
   const [installResult, setInstallResult] = useState(null);
-  const [switchingMode, setSwitchingMode] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const needsInstall = report?.needsInstall || [];
@@ -90,8 +75,7 @@ const PostmanPackageReport = ({ report, collectionPath, onClose }) => {
     [needsInstall]
   );
 
-  const needsDevModeOnly
-    = needsInstall.length === 0 && devMode.length > 0 && !isDeveloperMode;
+  const needsDevModeOnly = needsInstall.length === 0 && devMode.length > 0;
   const hasActionable
     = needsInstall.length > 0 || unsupported.length > 0 || needsDevModeOnly;
 
@@ -135,21 +119,6 @@ const PostmanPackageReport = ({ report, collectionPath, onClose }) => {
     } finally {
       setInstalling(false);
     }
-  };
-
-  const handleSwitchToDeveloperMode = () => {
-    if (!collection?.uid) {
-      toast.error('Could not locate the imported collection to switch modes.');
-      return;
-    }
-    setSwitchingMode(true);
-    dispatch(saveCollectionSecurityConfig(collection.uid, { jsSandboxMode: 'developer' }))
-      .then(() => toast.success('Developer Mode enabled'))
-      .catch((err) => {
-        console.error(err);
-        toast.error('Failed to switch sandbox mode');
-      })
-      .finally(() => setSwitchingMode(false));
   };
 
   const handleCopyCommand = async () => {
@@ -253,18 +222,8 @@ const PostmanPackageReport = ({ report, collectionPath, onClose }) => {
             <PackageList items={devMode} />
             <div className="pkg-devmode-trust">
               <IconShieldLock size={15} strokeWidth={1.75} />
-              <span>Only enable Developer Mode for collections you trust.</span>
+              <span>Developer Mode is disabled in this build, so these scripts will fail at runtime.</span>
             </div>
-            <Button
-              color="primary"
-              size="sm"
-              loading={switchingMode}
-              icon={<IconCode size={15} strokeWidth={2} />}
-              onClick={handleSwitchToDeveloperMode}
-              data-testid="switch-to-developer-mode"
-            >
-              Switch to Developer Mode
-            </Button>
           </div>
         )}
 
@@ -284,40 +243,20 @@ const PostmanPackageReport = ({ report, collectionPath, onClose }) => {
         )}
 
         {installDone && (
-          isDeveloperMode ? (
-            <div className="pkg-status pkg-status-success">
-              <IconCircleCheck size={14} strokeWidth={1.75} />
-              <span>
-                This collection runs in <strong>Developer Mode</strong> - your scripts can use these
-                packages right away.
-              </span>
+          <div className="pkg-section pkg-devmode">
+            <div className="pkg-devmode-head">
+              <IconAlertTriangle size={18} strokeWidth={1.75} />
+              <span className="pkg-devmode-title">External modules require Developer Mode</span>
             </div>
-          ) : (
-            <div className="pkg-section pkg-devmode">
-              <div className="pkg-devmode-head">
-                <IconAlertTriangle size={18} strokeWidth={1.75} />
-                <span className="pkg-devmode-title">External modules require Developer Mode</span>
-              </div>
-              <p className="pkg-devmode-desc">
-                Custom npm packages (such as {renderPackageExamples(installResult.installed || needsInstall)})
-                {' '}are installed, but this collection is currently running in <strong>Safe Mode</strong>.
-              </p>
-              <div className="pkg-devmode-trust">
-                <IconShieldLock size={15} strokeWidth={1.75} />
-                <span>Only enable Developer Mode for collections you trust.</span>
-              </div>
-              <Button
-                color="primary"
-                size="sm"
-                loading={switchingMode}
-                icon={<IconCode size={15} strokeWidth={2} />}
-                onClick={handleSwitchToDeveloperMode}
-                data-testid="switch-to-developer-mode"
-              >
-                Switch to Developer Mode
-              </Button>
+            <p className="pkg-devmode-desc">
+              Custom npm packages (such as {renderPackageExamples(installResult.installed || needsInstall)})
+              {' '}are installed, but scripts run in <strong>Safe Mode</strong>.
+            </p>
+            <div className="pkg-devmode-trust">
+              <IconShieldLock size={15} strokeWidth={1.75} />
+              <span>Developer Mode is disabled in this build, so scripts cannot load these packages.</span>
             </div>
-          )
+          </div>
         )}
 
         {installFailed && (

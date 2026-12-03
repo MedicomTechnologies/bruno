@@ -132,10 +132,10 @@ describe('QuickJS context teardown leaves no live handles or deferreds', () => {
     // deferred is deliberately still alive here); the run itself must not block.
     it('keeps waiting while a fire-and-forget host promise never settles', async () => {
       const bru = makeBru();
-      bru.sendRequest = () => new Promise(() => {});
+      bru.runRequest = () => new Promise(() => {});
 
       const outcome = await runInSandbox({
-        script: 'bru.sendRequest({ url: "https://never-responds" }, async () => {});',
+        script: 'bru.runRequest("never-responds.bru");',
         context: { bru },
         hangLimitMs: 300
       });
@@ -146,13 +146,13 @@ describe('QuickJS context teardown leaves no live handles or deferreds', () => {
 
     it('completes un-awaited work before the run returns, then disposes', async () => {
       const bru = makeBru();
-      bru.sendRequest = () =>
+      bru.runRequest = () =>
         new Promise((resolve) => setTimeout(() => resolve({ status: 200, data: largePayload() }), 50));
 
       const unhandledRejections = await collectUnhandledRejections(async () => {
         const outcome = await runInSandbox({
           script: `
-            bru.sendRequest({ url: 'https://responds-during-wait' }, async (err, res) => {
+            bru.runRequest('responds-during-wait.bru').then((res) => {
               bru.setVar('lateResult', res.data);
             });
           `,
@@ -165,20 +165,19 @@ describe('QuickJS context teardown leaves no live handles or deferreds', () => {
       expect(unhandledRejections).toEqual([]);
     });
 
-    it('stays clean after awaited sendRequest with an async callback chaining more requests', async () => {
+    it('stays clean after awaited runRequest chaining more requests', async () => {
       const bru = makeBru();
       // The delay keeps the last fire-and-forget request in flight when the
       // run returns, so the parked path is genuinely exercised.
-      bru.sendRequest = () =>
+      bru.runRequest = () =>
         new Promise((resolve) => setTimeout(() => resolve({ status: 200, data: largePayload() }), 30));
 
       const outcome = await runInSandbox({
         script: `
-          await bru.sendRequest({ url: 'https://a' }, async (err, res) => {
-            bru.setVar('payload', res.data);
-            await bru.sendRequest({ url: 'https://b' }, async () => {});
-          });
-          bru.sendRequest({ url: 'https://c' }, async (err, res) => {
+          const first = await bru.runRequest('a.bru');
+          bru.setVar('payload', first.data);
+          await bru.runRequest('b.bru');
+          bru.runRequest('c.bru').then((res) => {
             bru.setVar('late', res.data);
           });
         `,
@@ -223,7 +222,7 @@ describe('QuickJS context teardown leaves no live handles or deferreds', () => {
 
     it('surfaces a dispose failure after waited-for work as the run error', async () => {
       const bru = makeBru();
-      bru.sendRequest = () =>
+      bru.runRequest = () =>
         new Promise((resolve) => setTimeout(() => resolve({ status: 200, data: 'ok' }), 50));
 
       const unhandledRejections = await collectUnhandledRejections(async () => {
@@ -240,7 +239,7 @@ describe('QuickJS context teardown leaves no live handles or deferreds', () => {
         await expect(
           sandbox.executeQuickJsVmAsync({
             script: `
-              bru.sendRequest({ url: 'https://responds-during-wait' }, async () => {});
+              bru.runRequest('responds-during-wait.bru');
             `,
             context: { bru },
             collectionPath: TEST_COLLECTION_PATH

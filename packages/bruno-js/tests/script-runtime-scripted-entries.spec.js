@@ -1,39 +1,3 @@
-// Mocked so bru.sendRequest doesn't hit the network.
-jest.mock('@usebruno/requests', () => {
-  const realCookies = jest.requireActual('@usebruno/requests').cookies;
-  return {
-    cookies: realCookies,
-    scripting: {
-      createSendRequest: jest.fn((_config, options) => {
-        return async (requestConfig) => {
-          const normalized = typeof requestConfig === 'string' ? { url: requestConfig } : requestConfig;
-          options?.onComplete?.({
-            request: {
-              method: (normalized.method || 'GET').toUpperCase(),
-              url: normalized.url,
-              headers: normalized.headers || {},
-              data: normalized.data
-            },
-            response: {
-              statusCode: 200,
-              statusText: 'OK',
-              headers: {},
-              data: 'mocked',
-              dataBuffer: Buffer.from('mocked').toString('base64'),
-              size: 6,
-              duration: 3
-            },
-            error: null,
-            startedAt: 1,
-            completedAt: 4
-          });
-          return { status: 200, data: 'mocked' };
-        };
-      })
-    }
-  };
-});
-
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -44,22 +8,28 @@ const { makeNpmModule } = require('./utils/helpers');
 const baseRequest = { method: 'GET', url: 'http://localhost/', headers: {}, data: undefined };
 const baseResponse = { status: 200, statusText: 'OK', data: {} };
 
+// Stands in for the electron-side runRequestByItemPathname bridge.
+const makeHost = () =>
+  jest.fn(async (pathname, callerBru) => {
+    callerBru._recordScriptedRequest({
+      source: 'runRequest',
+      request: { method: 'GET', url: pathname, headers: {}, data: undefined },
+      response: null,
+      error: null,
+      startedAt: 0,
+      completedAt: 1
+    });
+    return { status: 200 };
+  });
+
 describe('ScriptRuntime — scripted entries across the three script phases', () => {
   describe('pre-request (runRequestScript)', () => {
-    test('drains bru.sendRequest calls into result.scriptedRequestEntries', async () => {
-      const script = `await bru.sendRequest('https://example.com/ping');`;
-      const runtime = new ScriptRuntime({ runtime: 'nodevm' });
+    test('does not expose bru.sendRequest to scripts', async () => {
+      const runtime = new ScriptRuntime({ runtime: 'quickjs' });
       const result = await runtime.runRequestScript(
-        script, { ...baseRequest }, {}, {}, '.', null, process.env
+        `bru.setVar('hasSendRequest', typeof bru.sendRequest);`, { ...baseRequest }, {}, {}, '.', jest.fn(), process.env
       );
-
-      expect(result.scriptedRequestEntries).toHaveLength(1);
-      expect(result.scriptedRequestEntries[0]).toEqual(
-        expect.objectContaining({
-          source: 'sendRequest',
-          request: expect.objectContaining({ url: 'https://example.com/ping' })
-        })
-      );
+      expect(result.runtimeVariables.hasSendRequest).toBe('undefined');
     });
 
     test('returns an empty array when the script makes no scripted requests', async () => {
@@ -73,13 +43,13 @@ describe('ScriptRuntime — scripted entries across the three script phases', ()
     test('__bruSetScope from inside the script stamps scope onto every later entry', async () => {
       const script = `
         __bruSetScope({ type: 'collection', sourceFile: 'collection.bru' });
-        await bru.sendRequest('https://example.com/a');
+        await bru.runRequest('a.bru');
         __bruSetScope({ type: 'request', sourceFile: 'auth/login.bru' });
-        await bru.sendRequest('https://example.com/b');
+        await bru.runRequest('b.bru');
       `;
       const runtime = new ScriptRuntime({ runtime: 'nodevm' });
       const result = await runtime.runRequestScript(
-        script, { ...baseRequest }, {}, {}, '.', null, process.env
+        script, { ...baseRequest }, {}, {}, '.', null, process.env, {}, makeHost()
       );
 
       expect(result.scriptedRequestEntries).toHaveLength(2);
@@ -173,16 +143,6 @@ describe('ScriptRuntime — scripted entries across the three script phases', ()
   });
 
   describe('post-response (runResponseScript)', () => {
-    test('drains bru.sendRequest calls into result.scriptedRequestEntries', async () => {
-      const script = `await bru.sendRequest('https://example.com/after');`;
-      const runtime = new ScriptRuntime({ runtime: 'nodevm' });
-      const result = await runtime.runResponseScript(
-        script, { ...baseRequest }, { ...baseResponse }, {}, {}, '.', null, process.env
-      );
-      expect(result.scriptedRequestEntries).toHaveLength(1);
-      expect(result.scriptedRequestEntries[0].source).toBe('sendRequest');
-    });
-
     test('records bru.runRequest calls with the current scope', async () => {
       const host = jest.fn(async (_pathname, callerBru) => {
         callerBru._recordScriptedRequest({
@@ -217,21 +177,21 @@ describe('ScriptRuntime — scripted entries across the three script phases', ()
     test('drains scripted requests issued from inside test scripts', async () => {
       const testsFile = `
         __bruSetScope({ type: 'request', sourceFile: 'spec.bru' });
-        test('calls sendRequest', async () => {
-          await bru.sendRequest('https://example.com/from-tests');
+        test('calls runRequest', async () => {
+          await bru.runRequest('from-tests.bru');
         });
       `;
       const runtime = new TestRuntime({ runtime: 'nodevm' });
       const result = await runtime.runTests(
-        testsFile, { ...baseRequest }, { ...baseResponse }, {}, {}, '.', null, process.env
+        testsFile, { ...baseRequest }, { ...baseResponse }, {}, {}, '.', null, process.env, {}, makeHost()
       );
 
       expect(result.scriptedRequestEntries).toHaveLength(1);
       expect(result.scriptedRequestEntries[0]).toEqual(
         expect.objectContaining({
-          source: 'sendRequest',
+          source: 'runRequest',
           scope: { type: 'request', sourceFile: 'spec.bru' },
-          request: expect.objectContaining({ url: 'https://example.com/from-tests' })
+          request: expect.objectContaining({ url: 'from-tests.bru' })
         })
       );
     });
@@ -240,14 +200,14 @@ describe('ScriptRuntime — scripted entries across the three script phases', ()
   describe('partial results on script error', () => {
     test('pre-request: entries recorded before the throw are preserved on partialResults', async () => {
       const script = `
-        await bru.sendRequest('https://example.com/before');
+        await bru.runRequest('before.bru');
         throw new Error('explode');
       `;
       const runtime = new ScriptRuntime({ runtime: 'nodevm' });
 
       let captured;
       try {
-        await runtime.runRequestScript(script, { ...baseRequest }, {}, {}, '.', null, process.env);
+        await runtime.runRequestScript(script, { ...baseRequest }, {}, {}, '.', null, process.env, {}, makeHost());
       } catch (err) {
         captured = err;
       }
@@ -255,7 +215,7 @@ describe('ScriptRuntime — scripted entries across the three script phases', ()
       expect(captured).toBeDefined();
       expect(captured.partialResults).toBeDefined();
       expect(captured.partialResults.scriptedRequestEntries).toHaveLength(1);
-      expect(captured.partialResults.scriptedRequestEntries[0].source).toBe('sendRequest');
+      expect(captured.partialResults.scriptedRequestEntries[0].source).toBe('runRequest');
     });
   });
 });

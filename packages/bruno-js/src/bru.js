@@ -1,7 +1,6 @@
 const { cloneDeep, isEqual } = require('lodash');
 const xmlFormat = require('xml-formatter');
 const { interpolate: _interpolate } = require('@usebruno/common');
-const { createSendRequest } = require('@usebruno/requests').scripting;
 const { jar: createCookieJar, getCookiesForUrl } = require('@usebruno/requests').cookies;
 const CookieList = require('./cookie-list');
 
@@ -33,28 +32,6 @@ const assertValidVariableName = (key) => {
  *   JSON without whitespace. Throws on invalid JSON.
  * @property {(xml: string) => string} minifyXml - Remove the whitespace between the elements of
  *   an XML string. Throws on invalid XML.
- */
-
-/**
- * The options of `bru.sendRequest`: a URL and Axios request options.
- * @category Types
- * @typedef {object} SendRequestOptions
- * @property {string} url - The URL. `{{variables}}` are not interpolated; use `bru.interpolate`.
- * @property {string} [method] - The HTTP method. Defaults to `'GET'`.
- * @property {Record<string, any>} [headers] - The request headers.
- * @property {any} [data] - The request body. An object is sent as JSON.
- * @property {Record<string, any>} [params] - Query parameters to add to the URL.
- * @property {number} [timeout] - The timeout, in milliseconds.
- */
-
-/**
- * The response `bru.sendRequest` resolves with.
- * @category Types
- * @typedef {object} SendRequestResponse
- * @property {number} status - The HTTP status code.
- * @property {string} statusText - The HTTP status text.
- * @property {Record<string, any>} headers - The response headers.
- * @property {any} data - The response body. A JSON body is parsed.
  */
 
 /**
@@ -140,7 +117,7 @@ class Bru {
    * @property {object} [options.oauth2CredentialVariables={}] - OAuth2 credential variables
    * @property {string} [options.collectionName] - Name of the collection
    * @property {object} [options.promptVariables={}] - Prompt variables
-   * @property {object} [options.certsAndProxyConfig] - Configuration for bru.sendRequest (proxy, certs, TLS)
+   * @property {object} [options.certsAndProxyConfig] - Proxy, certificate, and TLS configuration
    * @property {string} [options.certsAndProxyConfig.collectionPath] - Path to the collection
    * @property {object} [options.certsAndProxyConfig.options] - TLS and proxy options
    * @property {object} [options.certsAndProxyConfig.clientCertificates] - Client certificate configuration
@@ -197,32 +174,6 @@ class Bru {
     this._currentScope = null;
     /** @internal */
     this.scriptedRequestEntries = [];
-    /**
-     * Send an HTTP request from the script and wait for the response.
-     *
-     * Without a callback the promise rejects when the request fails. With one, the callback gets
-     * `(error, response)` and the promise resolves with the response, or with nothing on error.
-     * The request uses the collection's proxy and certificate settings.
-     * @type {(options: SendRequestOptions | string, callback?: (error: any, response: SendRequestResponse | null) => any) => Promise<SendRequestResponse>}
-     * @param options - The request: a URL, or a URL with Axios request options.
-     * @param callback - Called with the error, or with `null` and the response.
-     * @example
-     * const response = await bru.sendRequest({
-     *   method: 'POST',
-     *   url: bru.interpolate('{{authUrl}}/token'),
-     *   data: { clientId: bru.getEnvVar('clientId') }
-     * });
-     * bru.setVar('token', response.data.access_token);
-     * @category Requests
-     */
-    this.sendRequest = (...args) => {
-      const scopeSnapshot = this._currentScope ? { ...this._currentScope } : null;
-      const send = createSendRequest(certsAndProxyConfig, {
-        onComplete: (entry) =>
-          this._recordScriptedRequest({ source: 'sendRequest', scope: scopeSnapshot, ...entry })
-      });
-      return send(...args);
-    };
     /** @internal */
     this.runtime = runtime;
     /** @internal */

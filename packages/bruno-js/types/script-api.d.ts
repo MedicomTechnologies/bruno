@@ -78,25 +78,6 @@ export declare const assert: Chai.AssertStatic;
  */
 export interface Bru {
   /**
-   * Send an HTTP request from the script and wait for the response.
-   *
-   * Without a callback the promise rejects when the request fails. With one, the callback gets
-   * `(error, response)` and the promise resolves with the response, or with nothing on error.
-   * The request uses the collection's proxy and certificate settings.
-   *
-   * @param options - The request: a URL, or a URL with Axios request options.
-   * @param callback - Called with the error, or with `null` and the response.
-   * @example
-   * const response = await bru.sendRequest({
-   *   method: 'POST',
-   *   url: bru.interpolate('{{authUrl}}/token'),
-   *   data: { clientId: bru.getEnvVar('clientId') }
-   * });
-   * bru.setVar('token', response.data.access_token);
-   * @category Requests
-   */
-  sendRequest(options: string | SendRequestOptions, callback?: (error: any, response: SendRequestResponse | null) => any): Promise<SendRequestResponse>;
-  /**
    * The cookies the current request sends, and `jar()` for the cookies of any URL.
    *
    * @example
@@ -907,62 +888,6 @@ export interface Response {
    * @category Body
    */
   getDataBuffer(): Uint8Array<ArrayBufferLike> | null;
-}
-
-/**
- * The options of `bru.sendRequest`: a URL and Axios request options.
- *
- * @category Types
- */
-export interface SendRequestOptions {
-  /**
-   * The URL. `{{variables}}` are not interpolated; use `bru.interpolate`.
-   */
-  url: string;
-  /**
-   * The HTTP method. Defaults to `'GET'`.
-   */
-  method?: string;
-  /**
-   * The request headers.
-   */
-  headers?: Record<string, any>;
-  /**
-   * The request body. An object is sent as JSON.
-   */
-  data?: any;
-  /**
-   * Query parameters to add to the URL.
-   */
-  params?: Record<string, any>;
-  /**
-   * The timeout, in milliseconds.
-   */
-  timeout?: number;
-}
-
-/**
- * The response `bru.sendRequest` resolves with.
- *
- * @category Types
- */
-export interface SendRequestResponse {
-  /**
-   * The HTTP status code.
-   */
-  status: number;
-  /**
-   * The HTTP status text.
-   */
-  statusText: string;
-  /**
-   * The response headers.
-   */
-  headers: Record<string, any>;
-  /**
-   * The response body. A JSON body is parsed.
-   */
-  data: any;
 }
 
 /**

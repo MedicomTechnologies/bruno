@@ -782,7 +782,7 @@ const CollectionHeader = ({ collection, isScratchCollection }) => {
                 </ActionIcon>
               </ToolHint>
               {/* JS Sandbox Mode - always visible */}
-              <JsSandboxMode collection={collection} />
+              <JsSandboxMode />
               {/* Overflow menu */}
               <MenuDropdown items={overflowMenuItems} placement="bottom-end" data-testid="more-actions">
                 <ActionIcon label="More actions" size="sm" style={{ border: `1px solid ${theme.border.border1}`, borderRadius: theme.border.radius.base, width: 24, marginRight: 4, marginLeft: 4 }}>

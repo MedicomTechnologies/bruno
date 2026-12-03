@@ -63,13 +63,10 @@ const trackStart = (version) => {
   });
 };
 
-const useTelemetry = ({ version }) => {
-  useEffect(() => {
-    if (posthogApiKey && posthogApiKey.length) {
-      trackStart(version);
-      setInterval(trackStart, 24 * 60 * 60 * 1000);
-    }
-  }, [posthogApiKey]);
+const useTelemetry = () => {
+  // PHI guard: never send the anonymous visit ping. Request and response
+  // data must not leave the machine, even as OS and version metadata.
+  useEffect(() => {}, []);
 };
 
 export default useTelemetry;

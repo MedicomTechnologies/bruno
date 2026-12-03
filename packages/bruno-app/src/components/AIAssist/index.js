@@ -163,7 +163,8 @@ const AIAssist = ({ scriptType, currentScript, requestContext, docsContext, vari
     setError(null);
   }, []);
 
-  if (!isAiEnabled || !isValidType(scriptType)) return null;
+  // PHI guard: script generation sends request context to an AI provider.
+  if (true || !isAiEnabled || !isValidType(scriptType)) return null;
 
   return (
     <StyledWrapper>

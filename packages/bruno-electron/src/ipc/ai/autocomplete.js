@@ -69,12 +69,8 @@ const cacheSet = (key, value) => {
 const getAiPrefs = () => getPreferences().ai || {};
 const getAutocompletePrefs = () => getAiPrefs().autocomplete || {};
 
-const isAutocompleteEnabled = () => {
-  const ai = getAiPrefs();
-  const ac = ai.autocomplete || {};
-  // master AI switch must be on; autocomplete is opt-in but defaults to true.
-  return Boolean(ai.enabled) && ac.enabled !== false;
-};
+// PHI guard: autocomplete sends the script and request context to a provider.
+const isAutocompleteEnabled = () => false;
 
 const pickAutocompleteModelId = () => {
   const ai = getAiPrefs();
@@ -157,6 +153,9 @@ const registerAutocompleteIpc = () => {
 
     const reasoning = isReasoningModel(modelId);
     const openAiReasoning = isOpenAiReasoningModel(modelId);
+
+    // PHI guard: this call sends the script and request context to the provider.
+    return { disabled: true };
 
     try {
       const { text } = await generateText({

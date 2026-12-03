@@ -62,29 +62,11 @@ const CheckIcon = () => {
 const GoldenEdition = ({ onClose }) => {
   const { displayedTheme } = useTheme();
 
-  useEffect(() => {
-    const anonymousId = getAnonymousTrackingId();
-    const client = getPosthogClient();
-    client.capture({
-      distinctId: anonymousId,
-      event: 'golden-edition-modal-opened',
-      properties: {
-        os: platformLib.os.family
-      }
-    });
-  }, []);
+  // PHI guard: do not report that the upgrade modal opened.
+  useEffect(() => {}, []);
 
-  const goldenEditionBuyClick = () => {
-    const anonymousId = getAnonymousTrackingId();
-    const client = getPosthogClient();
-    client.capture({
-      distinctId: anonymousId,
-      event: 'golden-edition-buy-clicked',
-      properties: {
-        os: platformLib.os.family
-      }
-    });
-  };
+  // PHI guard: upgrading and the pricing site are disabled in this build.
+  const goldenEditionBuyClick = () => {};
 
   const goldenEditionIndividuals = [
     'Inbuilt Bru File Explorer',

@@ -722,7 +722,7 @@ const CollectionHeader = ({ collection, isScratchCollection }) => {
                   <IconVariable size={16} strokeWidth={1.5} />
                 </ActionIcon>
               </ToolHint>
-              {isAiEnabled && (
+              {false && isAiEnabled && (
                 <ToolHint text="AI Assistant" toolhintId="AiAssistantToolhintId" place="bottom">
                   <ActionIcon
                     onClick={() => dispatch(isAiSidebarOpen ? toggleAiSidebar() : showAiSidebar())}

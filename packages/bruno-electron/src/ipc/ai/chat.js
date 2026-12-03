@@ -276,6 +276,10 @@ const registerChatIpc = ({ mainWindow, resolveModel, pickDefaultModelId, isAiEna
       });
     };
 
+    // PHI guard: chat sends request context, variables, and response shape.
+    send('main:ai-chat-error', { requestId, error: 'AI is disabled in this build so request data cannot leave the machine.' });
+    return;
+
     try {
       const result = streamText({
         model,

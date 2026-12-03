@@ -70,7 +70,8 @@ const Preferences = () => {
       }
 
       case 'ai': {
-        return <AI />;
+        // PHI guard: the AI tab can configure a provider that receives request data.
+        return null;
       }
 
       case 'support': {
@@ -115,10 +116,12 @@ const Preferences = () => {
             <IconKeyboard size={16} strokeWidth={1.5} />
             Keybindings
           </div>
-          <div className={getTabClassname('ai')} role="tab" onClick={() => setTab('ai')}>
-            <IconSparkles size={16} strokeWidth={1.5} />
-            AI
-          </div>
+          {false && (
+            <div className={getTabClassname('ai')} role="tab" onClick={() => setTab('ai')}>
+              <IconSparkles size={16} strokeWidth={1.5} />
+              AI
+            </div>
+          )}
           <div className={getTabClassname('cache')} role="tab" onClick={() => setTab('cache')}>
             <IconDatabase size={16} strokeWidth={1.5} />
             Cache

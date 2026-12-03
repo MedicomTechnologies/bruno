@@ -117,6 +117,8 @@ const copilotProviderEntry = () => ({
 });
 
 const getSdk = ({ providerId, apiKey, baseURL }) => {
+  // PHI guard: creating an SDK is the last step before a provider call.
+  throw new Error('AI is disabled in this build so request data cannot leave the machine.');
   const isCompat = isOpenAiCompatibleProviderId(providerId);
   const effectiveKey = isCompat && !apiKey ? '' : apiKey;
   const key = sdkCacheKey({ providerId, apiKey: effectiveKey, baseURL });

@@ -258,6 +258,8 @@ const modelRefusedError = async (response, requestBody) => {
 };
 
 const copilotFetch = async (url, init = {}) => {
+  // PHI guard: this fetch carries the chat or completion body to GitHub Copilot.
+  throw new Error('AI is disabled in this build so request data cannot leave the machine.');
   const headers = new Headers(init.headers);
   if (!headers.has('X-Initiator')) {
     headers.set('X-Initiator', isUserInitiatedRequest(init.body) ? 'user' : 'agent');
@@ -316,6 +318,8 @@ const getCopilotState = () => {
 };
 
 const refreshModels = async () => {
+  // PHI guard: model refresh calls GitHub with the Copilot token.
+  return;
   if (usesGitHubCli()) await reloadGitHubCliToken();
   const token = resolveCopilotToken();
   if (!token) throw new Error(NO_TOKEN_MESSAGE);
@@ -406,13 +410,12 @@ const registerCopilotIpc = ({ buildStatus, broadcastStatus, clearSdkCache, isAiE
   };
 
   ipcMain.handle('renderer:ai-copilot-sign-in', async () => {
-    await startSignIn({ onSettled: publish });
-    return publish();
+    // PHI guard: Copilot sign-in can later send request context to GitHub.
+    throw new Error('GitHub Copilot is disabled in this build so request data cannot leave the machine.');
   });
 
   ipcMain.handle('renderer:ai-copilot-sign-in-with-github-cli', async () => {
-    await signInWithGitHubCli();
-    return publish();
+    throw new Error('GitHub Copilot is disabled in this build so request data cannot leave the machine.');
   });
 
   ipcMain.handle('renderer:ai-copilot-cancel-sign-in', async () => {
@@ -421,11 +424,7 @@ const registerCopilotIpc = ({ buildStatus, broadcastStatus, clearSdkCache, isAiE
   });
 
   ipcMain.handle('renderer:ai-copilot-refresh-models', async () => {
-    try {
-      await refreshModels();
-    } finally {
-      publish();
-    }
+    // PHI guard: refreshing models calls the GitHub Copilot API.
     return buildStatus();
   });
 
@@ -434,16 +433,7 @@ const registerCopilotIpc = ({ buildStatus, broadcastStatus, clearSdkCache, isAiE
     return publish();
   });
 
-  if (usesGitHubCli() || resolveCopilotToken()) {
-    const restoreToken = usesGitHubCli() ? reloadGitHubCliToken() : Promise.resolve();
-    restoreToken
-      .then(() => (isAiEnabled() ? refreshModels() : null))
-      .then(publish)
-      .catch((err) => {
-        console.warn('[AI] Copilot model refresh on startup failed:', err.message);
-        publish();
-      });
-  }
+  // PHI guard: do not restore a Copilot token or refresh models on startup.
 };
 
 module.exports = {

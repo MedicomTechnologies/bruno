@@ -2856,8 +2856,8 @@ const registerMainEventHandlers = (mainWindow) => {
   ipcMain.on('menu:open-collection', triggerOpenCollection);
 
   ipcMain.on('main:open-docs', () => {
-    const docsURL = 'https://docs.usebruno.com';
-    shell.openExternal(docsURL);
+    // PHI guard: do not open Bruno-owned hosts from this build.
+    return;
   });
 
   ipcMain.on('main:collection-opened', async (win, pathname, uid, brunoConfig) => {

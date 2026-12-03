@@ -38,7 +38,8 @@ import { getDocsUrlWithVersion } from 'utils/url';
  * so a feature can be hidden by simply removing or commenting out its entry.
  */
 const BETA_FEATURES = [
-  {
+  // PHI guard: AI Assistant can send request and response context to a provider.
+  false && {
     id: BETA_FEATURE_IDS.AI_ASSISTANT,
     label: 'AI Assistant',
     description:
@@ -165,7 +166,7 @@ const Beta = ({ close }) => {
         </div>
 
         <div className="beta-feature-list">
-          {BETA_FEATURES.map((feature) => (
+          {BETA_FEATURES.filter(Boolean).map((feature) => (
             <div key={feature.id} className="beta-feature-item">
               <div className="beta-feature-header">
                 <span className="beta-feature-title select-none font-medium" id={`${feature.id}-label`}>

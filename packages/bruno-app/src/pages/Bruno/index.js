@@ -143,10 +143,10 @@ export default function Main() {
               </>
             )}
           </section>
-          {isAiSidebarOpen && activeCollection && isAiPoppedOut && (
+          {false && isAiSidebarOpen && activeCollection && isAiPoppedOut && (
             <AiChatPopout collection={activeCollection} />
           )}
-          {isAiSidebarOpen && activeCollection && !isAiPoppedOut && !showManageWorkspacePage && (
+          {false && isAiSidebarOpen && activeCollection && !isAiPoppedOut && !showManageWorkspacePage && (
             <AiChatSidebar collection={activeCollection} />
           )}
           {isVariablesSidebarOpen && variablesCollectionUid && !showManageWorkspacePage && (

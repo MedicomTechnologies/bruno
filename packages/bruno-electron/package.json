@@ -30,8 +30,8 @@
     ]
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "3.0.15",
-    "@ai-sdk/openai": "3.0.12",
+    "@ai-sdk/anthropic": "3.0.146",
+    "@ai-sdk/openai": "3.0.147",
     "@apidevtools/json-schema-ref-parser": "14.2.1",
     "@aws-sdk/credential-providers": "3.1019.0",
     "@lydell/node-pty": "^1.1.0",
@@ -45,7 +45,7 @@
     "@usebruno/schema": "0.7.0",
     "@usebruno/sqlite": "0.1.0",
     "adm-zip": "0.6.1",
-    "ai": "6.0.39",
+    "ai": "6.0.342",
     "archiver": "^7.0.1",
     "aws4-axios": "^3.3.15",
     "axios": "1.21.1",

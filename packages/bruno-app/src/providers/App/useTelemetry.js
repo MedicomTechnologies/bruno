@@ -64,6 +64,7 @@ const trackStart = (version) => {
 
 // PHI guard: never send the anonymous visit ping. Request and response
 // data must not leave the machine, even as OS and version metadata.
+// The hook stays a no-op so App can keep calling it without a PostHog client.
 const useTelemetry = () => {};
 
 export default useTelemetry;

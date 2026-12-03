@@ -6,7 +6,6 @@
  * We don't track usage analytics / micro-interactions / crash logs / anything else.
  */
 
-import { useEffect } from 'react';
 import { PostHog } from 'posthog-node';
 import platformLib from 'platform';
 import { uuid } from 'utils/common';
@@ -63,13 +62,9 @@ const trackStart = (version) => {
   });
 };
 
-const useTelemetry = ({ version }) => {
-  useEffect(() => {
-    if (posthogApiKey && posthogApiKey.length) {
-      trackStart(version);
-      setInterval(trackStart, 24 * 60 * 60 * 1000);
-    }
-  }, [posthogApiKey]);
-};
+// PHI guard: never send the anonymous visit ping. Request and response
+// data must not leave the machine, even as OS and version metadata.
+// The hook stays a no-op so App can keep calling it without a PostHog client.
+const useTelemetry = () => {};
 
 export default useTelemetry;

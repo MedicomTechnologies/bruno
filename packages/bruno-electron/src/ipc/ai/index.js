@@ -46,7 +46,8 @@ const getAiPrefs = () => getPreferences().ai || {};
 
 const getSecurityPrefs = () => getAiPrefs().security || null;
 
-const isEnabled = () => Boolean(getAiPrefs().enabled);
+// PHI guard: AI can send request and response context to a provider.
+const isEnabled = () => false;
 
 const buildStatus = () => {
   const aiPreferences = getAiPrefs();
@@ -116,6 +117,8 @@ const registerAiIpc = (mainWindow) => {
   ipcMain.handle('renderer:get-ai-status', async () => buildStatus());
 
   ipcMain.handle('renderer:set-ai-api-key', async (_event, { providerId, apiKey }) => {
+    // PHI guard: storing a key is the step that later sends request data out.
+    throw new Error('AI is disabled in this build so request data cannot leave the machine.');
     assertApiKeyProvider(providerId);
     const trimmed = typeof apiKey === 'string' ? apiKey.trim() : '';
     if (!trimmed) {
@@ -148,6 +151,9 @@ const registerAiIpc = (mainWindow) => {
   });
 
   ipcMain.handle('renderer:ai-test-provider', async (_event, { providerId }) => {
+    // PHI guard: validating a key calls the provider. Never do that.
+    return { ok: false, error: 'AI is disabled in this build so request data cannot leave the machine.' };
+
     const aiPrefs = getAiPrefs();
     if (!isKnownProviderId(providerId, aiPrefs)) {
       return { ok: false, error: `Unknown provider: ${providerId}` };
@@ -187,6 +193,9 @@ const registerAiIpc = (mainWindow) => {
     if (!modelId || !prompt) {
       return { error: 'model and prompt are required' };
     }
+
+    // PHI guard: prompt can contain request or response data.
+    return { error: 'AI is disabled in this build so request data cannot leave the machine.' };
 
     try {
       const model = resolveModel(modelId);
@@ -276,6 +285,9 @@ const registerAiIpc = (mainWindow) => {
         }
       }
     };
+
+    // PHI guard: script generation sends request and response context.
+    return { error: 'AI is disabled in this build so request data cannot leave the machine.' };
 
     try {
       const result = streamText({
@@ -373,6 +385,10 @@ const registerAiIpc = (mainWindow) => {
     activeStreams.set(streamId, controller);
 
     let fullText = '';
+    // PHI guard: streamed messages can contain request or response data.
+    send('main:ai-stream-error', { streamId, error: 'AI is disabled in this build so request data cannot leave the machine.' });
+    return;
+
     try {
       const streamArgs = {
         model,

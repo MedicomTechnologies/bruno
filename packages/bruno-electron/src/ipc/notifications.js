@@ -3,9 +3,8 @@ const { ipcMain } = require('electron');
 const fetch = require('node-fetch');
 
 const fetchNotifications = async () => {
-  const url = process.env.BRUNO_INFO_ENDPOINT || 'https://appinfo.usebruno.com';
-  const data = await fetch(url).then((res) => res.json());
-  return data?.notifications || [];
+  // PHI guard: do not call appinfo.usebruno.com or BRUNO_INFO_ENDPOINT.
+  return [];
 };
 
 const pushNotifications = async (mainWindow) => {

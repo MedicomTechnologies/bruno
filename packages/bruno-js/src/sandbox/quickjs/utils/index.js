@@ -30,7 +30,7 @@ const createManagedQuickJsContext = (module) => {
 };
 
 /**
- * Track every deferred created by the async shims (sendRequest, axios, cookie
+ * Track every deferred created by the async shims (runRequest, cookie
  * jar, sleep, ...) so teardown can wait for them to settle. A user script that
  * fires-and-forgets async work (e.g. an un-awaited setTimeout) resolves the
  * wrapping closure immediately; without this, the VM is disposed before the

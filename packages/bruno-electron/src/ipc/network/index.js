@@ -69,16 +69,8 @@ const saveCookies = (url, headers) => {
 };
 
 // Duplicated as getJsSandboxRuntime in utils/collection.js; keep the two in sync.
-const getJsSandboxRuntime = (collection) => {
-  const securityConfig = get(collection, 'securityConfig', {});
-
-  if (securityConfig.jsSandboxMode === 'developer') {
-    return 'nodevm';
-  }
-
-  // default runtime is `quickjs`
-  return 'quickjs';
-};
+// PHI guard: scripts always run in the QuickJS safe sandbox. Developer Mode is not available.
+const getJsSandboxRuntime = () => 'quickjs';
 
 const hasStreamHeaders = (headers) => {
   const headerSplit = (headers.get('content-type') ?? '').split(';').map((d) => d.trim());

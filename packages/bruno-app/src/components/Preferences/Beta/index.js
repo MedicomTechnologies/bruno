@@ -38,14 +38,7 @@ import { getDocsUrlWithVersion } from 'utils/url';
  * so a feature can be hidden by simply removing or commenting out its entry.
  */
 const BETA_FEATURES = [
-  {
-    id: BETA_FEATURE_IDS.AI_ASSISTANT,
-    label: 'AI Assistant',
-    description:
-      'Generate scripts, tests, and documentation directly from the request tab. Includes contextual chat, scripting autocomplete, and support for OpenAI, Anthropic, and OpenAI-compatible providers using your own API key, or GitHub Copilot with your GitHub account.',
-    action: { label: 'Go to AI settings', tab: 'ai' },
-    docsUrl: 'https://link.usebruno.com/docs/ai'
-  },
+  // PHI guard: AI Assistant is omitted. It can send request and response context.
   {
     id: BETA_FEATURE_IDS.FILE_CACHE,
     label: 'File cache',

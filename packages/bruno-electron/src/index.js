@@ -97,7 +97,7 @@ AppDocuments.registerScheme();
 // Reference: https://content-security-policy.com/
 const contentSecurityPolicy = [
   'default-src \'self\'',
-  'connect-src \'self\' https://*.posthog.com',
+  'connect-src \'self\'',
   'font-src \'self\' https: data:;',
   'frame-src data:',
   'script-src \'self\' data:',
@@ -247,6 +247,11 @@ app.on('ready', async () => {
     });
 
   Menu.setApplicationMenu(menu);
+  // Dev runs the Electron binary, so macOS shows the Electron Dock icon
+  // unless the app sets its own.
+  if (isMac && app.dock) {
+    app.dock.setIcon(path.join(__dirname, 'about/256x256.png'));
+  }
   const { maximized, x, y, width, height } = loadWindowState();
   const WindowStateStore = require('./store/window-state');
   const windowStateStore = new WindowStateStore();
@@ -436,10 +441,19 @@ app.on('ready', async () => {
   // The window must only ever show the app's own document: any other target
   // (e.g. a link in a schema description or AI reply) would inherit the preload
   // bridge. Block it and hand http(s) URLs to the system browser.
+  const isBlockedExternalHost = (url) => {
+    try {
+      const hostname = new URL(url).hostname.replace(/\.$/, '');
+      return /(^|\.)((posthog|usebruno)\.com)$/i.test(hostname);
+    } catch (err) {
+      return false;
+    }
+  };
+
   const guardNavigation = (event, url) => {
     if (isAppUrl(url)) return;
     event.preventDefault();
-    if (/^(http:\/\/|https:\/\/)/.test(url)) {
+    if (/^(http:\/\/|https:\/\/)/.test(url) && !isBlockedExternalHost(url)) {
       shell.openExternal(url).catch((err) => console.error('Failed to open external URL:', err));
     }
   };
@@ -447,7 +461,7 @@ app.on('ready', async () => {
   mainWindow.webContents.on('will-frame-navigate', guardNavigation);
   mainWindow.webContents.on('will-redirect', (event, url) => {
     event.preventDefault();
-    if (/^(http:\/\/|https:\/\/)/.test(url)) {
+    if (/^(http:\/\/|https:\/\/)/.test(url) && !isBlockedExternalHost(url)) {
       shell.openExternal(url).catch((err) => console.error('Failed to open external URL:', err));
     }
   });
@@ -493,7 +507,7 @@ app.on('ready', async () => {
     }
     try {
       const { protocol } = new URL(url);
-      if (['https:', 'http:'].includes(protocol)) {
+      if (['https:', 'http:'].includes(protocol) && !isBlockedExternalHost(url)) {
         require('electron').shell.openExternal(url);
       }
     } catch (e) {
@@ -507,7 +521,7 @@ app.on('ready', async () => {
     // Links inside AI responses open in the default browser and must never
     // navigate the popout document itself (that would tear down the portal).
     const openExternally = (url) => {
-      if (/^https?:\/\//.test(url)) {
+      if (/^https?:\/\//.test(url) && !isBlockedExternalHost(url)) {
         shell.openExternal(url).catch((err) => {
           console.error('Failed to open external URL from AI popout:', err);
         });

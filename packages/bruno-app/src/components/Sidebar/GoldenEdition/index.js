@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Modal from 'components/Modal/index';
 import { PostHog } from 'posthog-node';
 import { uuid } from 'utils/common';
@@ -62,29 +62,8 @@ const CheckIcon = () => {
 const GoldenEdition = ({ onClose }) => {
   const { displayedTheme } = useTheme();
 
-  useEffect(() => {
-    const anonymousId = getAnonymousTrackingId();
-    const client = getPosthogClient();
-    client.capture({
-      distinctId: anonymousId,
-      event: 'golden-edition-modal-opened',
-      properties: {
-        os: platformLib.os.family
-      }
-    });
-  }, []);
-
-  const goldenEditionBuyClick = () => {
-    const anonymousId = getAnonymousTrackingId();
-    const client = getPosthogClient();
-    client.capture({
-      distinctId: anonymousId,
-      event: 'golden-edition-buy-clicked',
-      properties: {
-        os: platformLib.os.family
-      }
-    });
-  };
+  // PHI guard: do not report the modal open, and do not open the pricing site.
+  const goldenEditionBuyClick = () => {};
 
   const goldenEditionIndividuals = [
     'Inbuilt Bru File Explorer',

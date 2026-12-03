@@ -49,7 +49,19 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     const path = webUtils.getPathForFile(file);
     return path;
   },
-  openExternal: (url) => /^(https?|mailto):/i.test(url)
-    ? shell.openExternal(url)
-    : Promise.reject(new Error('Blocked URL scheme'))
+  openExternal: (url) => {
+    // PHI guard: block Bruno telemetry, account, and upgrade hosts.
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch (err) {
+      return Promise.reject(new Error('Blocked URL scheme'));
+    }
+    const hostname = parsed.hostname.replace(/\.$/, '');
+    const blockedHost = /(^|\.)((posthog|usebruno)\.com)$/i.test(hostname);
+    if (blockedHost || !/^(https?|mailto):/i.test(url)) {
+      return Promise.reject(new Error('Blocked URL'));
+    }
+    return shell.openExternal(url);
+  }
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Modal from 'components/Modal/index';
 import { PostHog } from 'posthog-node';
 import { uuid } from 'utils/common';
@@ -62,10 +62,7 @@ const CheckIcon = () => {
 const GoldenEdition = ({ onClose }) => {
   const { displayedTheme } = useTheme();
 
-  // PHI guard: do not report that the upgrade modal opened.
-  useEffect(() => {}, []);
-
-  // PHI guard: upgrading and the pricing site are disabled in this build.
+  // PHI guard: do not report the modal open, and do not open the pricing site.
   const goldenEditionBuyClick = () => {};
 
   const goldenEditionIndividuals = [

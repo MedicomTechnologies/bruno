@@ -57,7 +57,8 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
     } catch (err) {
       return Promise.reject(new Error('Blocked URL scheme'));
     }
-    const blockedHost = /(^|\.)((posthog|usebruno)\.com)$/i.test(parsed.hostname);
+    const hostname = parsed.hostname.replace(/\.$/, '');
+    const blockedHost = /(^|\.)((posthog|usebruno)\.com)$/i.test(hostname);
     if (blockedHost || !/^(https?|mailto):/i.test(url)) {
       return Promise.reject(new Error('Blocked URL'));
     }

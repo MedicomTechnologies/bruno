@@ -6,7 +6,6 @@
  * We don't track usage analytics / micro-interactions / crash logs / anything else.
  */
 
-import { useEffect } from 'react';
 import { PostHog } from 'posthog-node';
 import platformLib from 'platform';
 import { uuid } from 'utils/common';
@@ -63,10 +62,8 @@ const trackStart = (version) => {
   });
 };
 
-const useTelemetry = () => {
-  // PHI guard: never send the anonymous visit ping. Request and response
-  // data must not leave the machine, even as OS and version metadata.
-  useEffect(() => {}, []);
-};
+// PHI guard: never send the anonymous visit ping. Request and response
+// data must not leave the machine, even as OS and version metadata.
+const useTelemetry = () => {};
 
 export default useTelemetry;

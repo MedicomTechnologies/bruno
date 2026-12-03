@@ -443,7 +443,8 @@ app.on('ready', async () => {
   // bridge. Block it and hand http(s) URLs to the system browser.
   const isBlockedExternalHost = (url) => {
     try {
-      return /(^|\.)((posthog|usebruno)\.com)$/i.test(new URL(url).hostname);
+      const hostname = new URL(url).hostname.replace(/\.$/, '');
+      return /(^|\.)((posthog|usebruno)\.com)$/i.test(hostname);
     } catch (err) {
       return false;
     }

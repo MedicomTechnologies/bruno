@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { ipcMain } = require('electron');
 const pty = require('@lydell/node-pty');
 const os = require('os');
@@ -149,7 +150,7 @@ class TerminalManager {
   }
 
   generateSessionId() {
-    return `terminal_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    return `terminal_${crypto.randomBytes(16).toString('hex')}`;
   }
 
   // Clean up terminals when window closes

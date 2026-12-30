@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getOAuth2Token, TokenStore, OAuth2Config } from './oauth2-helper';
+import { getOAuth2Token, redactSensitive, TokenStore, OAuth2Config } from './oauth2-helper';
 
 /**
  * Creates a mock token store for testing purposes.
@@ -471,5 +471,26 @@ describe('OAuth2 Helper - Password Grant', () => {
       expect(capturedConfig.data).toContain('client_id=my-client-id');
       expect(capturedConfig.data).toContain('client_secret=my-secret');
     });
+  });
+});
+
+describe('OAuth2 debug redaction', () => {
+  test('it redacts secrets nested in a token request', () => {
+    const redacted = redactSensitive({
+      headers: { Authorization: 'Basic c2VjcmV0' },
+      data: {
+        client_secret: 'my-secret',
+        password: 'testpass',
+        grant_type: 'password',
+        nested: [{ access_token: 'token-value', scope: 'read' }]
+      }
+    }) as any;
+
+    expect(redacted.headers.Authorization).toBe('[redacted]');
+    expect(redacted.data.client_secret).toBe('[redacted]');
+    expect(redacted.data.password).toBe('[redacted]');
+    expect(redacted.data.grant_type).toBe('password');
+    expect(redacted.data.nested[0].access_token).toBe('[redacted]');
+    expect(redacted.data.nested[0].scope).toBe('read');
   });
 });

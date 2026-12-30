@@ -2,6 +2,28 @@ import axios, { AxiosInstance, AxiosRequestConfig, ResponseType } from 'axios';
 import qs from 'qs';
 import debug from 'debug';
 
+const SENSITIVE_KEYS = /authorization|client_secret|password|refresh_token|access_token|id_token|secret/i;
+
+export const redactSensitive = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(redactSensitive);
+  }
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
+    key,
+    SENSITIVE_KEYS.test(key) ? '[redacted]' : redactSensitive(entry)
+  ]));
+};
+
+const debugOAuth2 = (label: string, payload?: unknown) => {
+  debug('oauth2')(label);
+  if (payload !== undefined) {
+    debug('oauth2')(JSON.stringify(redactSensitive(payload), null, 2));
+  }
+};
+
 export interface TokenStore {
   saveCredential({ url, credentialsId, credentials }: { url: string; credentialsId: string; credentials: any }): Promise<boolean>;
   getCredential({ url, credentialsId }: { url: string; credentialsId: string }): Promise<any>;
@@ -164,8 +186,7 @@ const fetchTokenClientCredentials = async (oauth2Config: OAuth2Config, axiosInst
 
   requestConfig.data = qs.stringify(data);
 
-  debug('oauth2')('> request');
-  debug('oauth2')(JSON.stringify(requestConfig, null, 2));
+  debugOAuth2('> request', requestConfig);
 
   try {
     const httpClient = axiosInstance || axios;
@@ -176,21 +197,18 @@ const fetchTokenClientCredentials = async (oauth2Config: OAuth2Config, axiosInst
       parsedData.created_at = Date.now();
     }
 
-    debug('oauth2')('> response');
-    debug('oauth2')(JSON.stringify(parsedData, null, 2));
+    debugOAuth2('> response', parsedData);
     return parsedData;
   } catch (err: any) {
     if (err?.response) {
-      debug('oauth2')('< error');
-      debug('oauth2')(JSON.stringify({
+      debugOAuth2('< error', {
         status: err.response.status,
         statusText: err.response.statusText,
         data: err.response.data ? safeParseJSONBuffer(err.response.data) : null,
         headers: err.response.headers
-      }, null, 2));
+      });
     } else {
-      debug('oauth2')('< error');
-      debug('oauth2')(err.message || err);
+      debugOAuth2('< error', err.message || String(err));
     }
     throw err;
   }
@@ -267,8 +285,7 @@ const fetchTokenPassword = async (oauth2Config: OAuth2Config, axiosInstance?: Ax
 
   requestConfig.data = qs.stringify(data);
 
-  debug('oauth2')('> request');
-  debug('oauth2')(JSON.stringify(requestConfig, null, 2));
+  debugOAuth2('> request', requestConfig);
 
   try {
     const httpClient = axiosInstance || axios;
@@ -279,21 +296,18 @@ const fetchTokenPassword = async (oauth2Config: OAuth2Config, axiosInstance?: Ax
       parsedData.created_at = Date.now();
     }
 
-    debug('oauth2')('< response');
-    debug('oauth2')(JSON.stringify(parsedData, null, 2));
+    debugOAuth2('< response', parsedData);
     return parsedData;
   } catch (err: any) {
     if (err?.response) {
-      debug('oauth2')('< error');
-      debug('oauth2')(JSON.stringify({
+      debugOAuth2('< error', {
         status: err.response.status,
         statusText: err.response.statusText,
         data: err.response.data ? safeParseJSONBuffer(err.response.data) : null,
         headers: err.response.headers
-      }, null, 2));
+      });
     } else {
-      debug('oauth2')('< error');
-      debug('oauth2')(err.message || err);
+      debugOAuth2('< error', err.message || String(err));
     }
     throw err;
   }

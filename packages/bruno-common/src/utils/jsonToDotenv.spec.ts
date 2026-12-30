@@ -229,7 +229,6 @@ describe('jsonToDotenv', () => {
       expect(dotenvToJson(serialized).TRAIL).toContain('\n');
     });
 
-
     test('it should not double-escape backslashes on repeated round-trips', () => {
       const variables = [{ name: 'PATH', value: 'C:\\Users\\name' }];
       // Simulate multiple save/load cycles

@@ -2,10 +2,10 @@ const fs = require('fs');
 const path = require('path');
 const fsExtra = require('fs-extra');
 const archiver = require('archiver');
-const extractZip = require('extract-zip');
 const { ipcMain, dialog, shell } = require('electron');
 const isDev = require('electron-is-dev');
 const { createDirectory, isDirectory, mkdirUnique, sanitizeName, writeFile, DEFAULT_GITIGNORE, removeGitMetadata } = require('../utils/filesystem');
+const { extractZipSafely, assertNoExternalSymlinks } = require('../utils/safe-extract-zip');
 const yaml = require('js-yaml');
 const LastOpenedWorkspaces = require('../store/last-opened-workspaces');
 const { deleteWorkspaceFolder } = require('../utils/delete-workspace');
@@ -426,7 +426,8 @@ const registerWorkspaceIpc = (mainWindow, workspaceWatcher, terminalManager) => 
       await fsExtra.ensureDir(tempDir);
 
       try {
-        await extractZip(zipFilePath, { dir: tempDir });
+        extractZipSafely(zipFilePath, tempDir);
+        assertNoExternalSymlinks(tempDir);
         await removeGitMetadata(tempDir);
 
         const extractedItems = fs.readdirSync(tempDir);

@@ -1,10 +1,7 @@
 name: Windows Tests
+# Fork: Windows runners are billed. Run only when someone starts the workflow.
 on:
   workflow_dispatch:
-  push:
-    branches: [main, 'release/v*']
-  pull_request:
-    branches: [main, 'release/v*']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

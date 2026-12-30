@@ -1,5 +1,6 @@
 name: Bru CLI Tests (npm)
 
+# Fork: already manual. It installs the published CLI, not this fork's build.
 on:
   workflow_dispatch:
     inputs:

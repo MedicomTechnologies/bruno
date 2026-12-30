@@ -1,10 +1,7 @@
 name: Linux Tests
+# Fork: do not spend Actions minutes on every push or pull request.
 on:
   workflow_dispatch:
-  push:
-    branches: [main, 'release/v*']
-  pull_request:
-    branches: [main, 'release/v*']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

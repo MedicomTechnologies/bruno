@@ -4,7 +4,6 @@ const fsExtra = require('fs-extra');
 const os = require('os');
 const path = require('path');
 const archiver = require('archiver');
-const extractZip = require('extract-zip');
 const AdmZip = require('adm-zip');
 const { ipcMain, shell, dialog, app } = require('electron');
 const {
@@ -28,6 +27,7 @@ const { cookiesStore } = require('../store/cookies');
 const { parseLargeRequestWithRedaction } = require('../utils/parse');
 const { getWsClient } = require('../ipc/network/ws-event-handlers');
 const { hasSubDirectories } = require('../utils/filesystem');
+const { extractZipSafely } = require('../utils/safe-extract-zip');
 const { readCollectionForApiSpec } = require('../utils/collection-reader');
 const { exportCollectionYaml } = require('./collection-export');
 const { transformProxyConfig } = require('@usebruno/requests');
@@ -2755,7 +2755,7 @@ const registerRendererEventHandlers = (mainWindow, watcher) => {
       };
 
       try {
-        await extractZip(zipFilePath, { dir: tempDir });
+        extractZipSafely(zipFilePath, tempDir);
 
         validateNoExternalSymlinks(tempDir, tempDir);
         await removeGitMetadata(tempDir);

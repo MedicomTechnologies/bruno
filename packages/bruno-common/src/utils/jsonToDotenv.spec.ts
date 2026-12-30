@@ -105,6 +105,24 @@ describe('jsonToDotenv', () => {
       expect(output).toBe('CRLF_VALUE="line1\\r\\nline2"');
     });
 
+    test('it should escape a backslash that would consume a newline escape', () => {
+      const variables = [{ name: 'WIN_PATH', value: 'C:\\next\nmore' }];
+      const output = jsonToDotenv(variables);
+      expect(output).toBe('WIN_PATH="C:\\\\next\\nmore"');
+    });
+
+    test('it should escape a Windows path backslash beside a newline', () => {
+      const variables = [{ name: 'WIN_PATH', value: 'C:\\temp\nnext' }];
+      const output = jsonToDotenv(variables);
+      expect(output).toBe('WIN_PATH="C:\\\\temp\\nnext"');
+    });
+
+    test('it should escape a trailing backslash before the closing double quote', () => {
+      const variables = [{ name: 'TRAIL', value: 'line1\\\n' }];
+      const output = jsonToDotenv(variables);
+      expect(output).toBe('TRAIL="line1\\\\\\n"');
+    });
+
     test('it should quote values with leading or trailing whitespace', () => {
       const variables = [
         { name: 'LEADING', value: '  hello' },
@@ -203,6 +221,14 @@ describe('jsonToDotenv', () => {
       expect(parsed.API_SECRET).toBe('abc#def$ghi%jkl');
       expect(parsed.JWT_SECRET).toBe('secret-key#with-special_chars');
     });
+
+    test('it should keep a backslash from closing a double-quoted value', () => {
+      const serialized = jsonToDotenv([{ name: 'TRAIL', value: 'C:\\temp\\\n' }]);
+      expect(serialized.endsWith('\\"')).toBe(false);
+      expect(serialized.endsWith('"')).toBe(true);
+      expect(dotenvToJson(serialized).TRAIL).toContain('\n');
+    });
+
 
     test('it should not double-escape backslashes on repeated round-trips', () => {
       const variables = [{ name: 'PATH', value: 'C:\\Users\\name' }];

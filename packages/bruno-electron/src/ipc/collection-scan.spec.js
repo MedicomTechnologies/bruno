@@ -28,7 +28,7 @@ const { defaultWorkspaceManager } = require('../store/default-workspace');
 const LastOpenedWorkspaces = require('../store/last-opened-workspaces');
 const recentCollections = require('../services/recent-collections');
 const { SCANNER_ENTRY } = require('../services/collection-scan');
-const { startCollectionScan, cancelCollectionScan, stopCollectionScan, registerCollectionScanIpc } = require('./collection-scan');
+const { startCollectionScan, cancelCollectionScan, stopCollectionScan, readSearchLocationPaths, registerCollectionScanIpc } = require('./collection-scan');
 
 const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
 
@@ -84,7 +84,7 @@ describe('collection scan IPC', () => {
     LastOpenedWorkspaces.mockImplementation(() => ({
       getAll: () => [at('workspaces', 'team'), at('workspaces', 'gone'), at('workspaces', 'notes.txt')]
     }));
-    recentCollections.list.mockReturnValue([{ path: '/elsewhere/api', name: 'API', usedAt: 1700000000000, lastEvent: 'opened' }]);
+    recentCollections.list.mockReturnValue([{ path: '/elsewhere/api', name: 'API', openedAt: 1700000000000, removedAt: null }]);
     mainWindow = createWindow();
     registerCollectionScanIpc(mainWindow);
   });
@@ -97,8 +97,7 @@ describe('collection scan IPC', () => {
   it('registers start and cancel channels that start and cancel a scan', async () => {
     expect(ipcMain.handle.mock.calls.map(([channel]) => channel)).toEqual([
       'renderer:collection-scan:start',
-      'renderer:collection-scan:cancel',
-      'renderer:get-home-path'
+      'renderer:collection-scan:cancel'
     ]);
 
     const [[, start], [, cancel]] = ipcMain.handle.mock.calls;
@@ -141,6 +140,16 @@ describe('collection scan IPC', () => {
     });
   });
 
+  it('lists the folders My computer searches without the home folder and the rest of the computer', async () => {
+    await expect(readSearchLocationPaths()).resolves.toEqual([
+      at('bruno'),
+      at('documents', 'bruno'),
+      at('workspaces', 'default'),
+      at('workspaces', 'team'),
+      at('projects')
+    ]);
+  });
+
   it('searches the real home folder of a snap on Linux, and passes it to the scanner', async () => {
     runOn('linux', { ...process.env, SNAP_REAL_HOME: at('real-home') });
 
@@ -151,16 +160,6 @@ describe('collection scan IPC', () => {
       { id: 'computer', path: '/', kind: 'computer' }
     ]);
     expect(child.postMessage).toHaveBeenCalledWith(expect.objectContaining({ homePath: at('real-home') }));
-  });
-
-  it('tells the window the home folder it searches, the real one of a snap on Linux', () => {
-    const [, getHomePath] = ipcMain.handle.mock.calls.find(([channel]) => channel === 'renderer:get-home-path');
-
-    expect(getHomePath()).toBe(os.homedir());
-
-    runOn('linux', { ...process.env, SNAP_REAL_HOME: at('real-home') });
-
-    expect(getHomePath()).toBe(at('real-home'));
   });
 
   it('uses the home folder of the account outside Linux even when SNAP_REAL_HOME is set', async () => {

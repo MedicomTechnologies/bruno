@@ -19,6 +19,7 @@ import get from 'lodash/get';
 import find from 'lodash/find';
 import MenuDropdown from 'ui/MenuDropdown';
 import Button from 'ui/Button';
+import Chip from 'ui/Chip';
 import { focusTab } from 'providers/ReduxStore/slices/tabs';
 import {
   closeAiSidebar,
@@ -56,6 +57,7 @@ import DiffView from './DiffView';
 import AssistantCodeBlock from './AssistantCodeBlock';
 import { PROCESSING_STAGES, CONTENT_TYPE_LABELS, SUGGESTIONS_BY_TYPE, PLACEHOLDER_BY_TYPE } from './constants';
 import { renderMarkdown, parseMessageSegments } from './utils';
+import { getLocalStorageValue, setLocalStorageValue } from 'utils/common/localStorage';
 
 const SELECTED_MODEL_LS_KEY = 'bruno.ai.chat.selectedModel';
 const AUTO_MODEL_ID = '';
@@ -199,12 +201,12 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
   const [availableModels, setAvailableModels] = useState([]);
   const [providersMap, setProvidersMap] = useState({});
   const [selectedModel, setSelectedModel] = useState(() => {
-    try { return localStorage.getItem(SELECTED_MODEL_LS_KEY) ?? AUTO_MODEL_ID; } catch { return AUTO_MODEL_ID; }
+    return getLocalStorageValue(SELECTED_MODEL_LS_KEY, AUTO_MODEL_ID);
   });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     try {
-      const stored = parseInt(localStorage.getItem(SIDEBAR_WIDTH_LS_KEY), 10);
+      const stored = parseInt(getLocalStorageValue(SIDEBAR_WIDTH_LS_KEY, null), 10);
       if (!Number.isNaN(stored)) return clampSidebarWidth(stored);
     } catch {}
     return DEFAULT_SIDEBAR_WIDTH;
@@ -283,7 +285,7 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
     if (availableModels.length === 0) return;
     if (availableModels.some((m) => m.id === selectedModel)) return;
     setSelectedModel(AUTO_MODEL_ID);
-    try { localStorage.setItem(SELECTED_MODEL_LS_KEY, AUTO_MODEL_ID); } catch {}
+    setLocalStorageValue(SELECTED_MODEL_LS_KEY, AUTO_MODEL_ID);
   }, [availableModels, selectedModel]);
 
   const requestName = aiContext?.name || activeItem?.name || 'Untitled';
@@ -511,7 +513,7 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
       setResizing(false);
       dispatch(updateIsDragging({ isDragging: false }));
       setSidebarWidth((width) => {
-        try { localStorage.setItem(SIDEBAR_WIDTH_LS_KEY, String(width)); } catch {}
+        setLocalStorageValue(SIDEBAR_WIDTH_LS_KEY, String(width));
         return width;
       });
     };
@@ -559,7 +561,8 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
     if (textareaRef.current) textareaRef.current.style.height = 'auto';
 
     try {
-      await dispatch(sendAiMessage(activeTabUid, text, allContent, requestContext, selectedModel, contentType, aiVariables, appEnabled, aiRequests));
+      const modelFormat = selectedModelEntry?.apiFormat || null;
+      await dispatch(sendAiMessage(activeTabUid, text, allContent, requestContext, selectedModel, modelFormat, contentType, aiVariables, appEnabled, aiRequests));
       setProcessingStage('applying');
       setTimeout(() => setProcessingStage(null), 500);
     } catch (err) {
@@ -668,13 +671,19 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
 
   const handleModelSelect = (modelId) => {
     setSelectedModel(modelId);
-    try { localStorage.setItem(SELECTED_MODEL_LS_KEY, modelId); } catch {}
+    setLocalStorageValue(SELECTED_MODEL_LS_KEY, modelId);
   };
 
-  const selectedModelLabel = useMemo(() => {
-    if (selectedModel === AUTO_MODEL_ID) return 'Auto';
-    return availableModels.find((m) => m.id === selectedModel)?.label || 'Auto';
+  const selectedModelEntry = useMemo(() => {
+    if (selectedModel === AUTO_MODEL_ID) return null;
+    return availableModels.find((m) => m.id === selectedModel) || null;
   }, [availableModels, selectedModel]);
+
+  const selectedModelLabel = useMemo(() => {
+    if (!selectedModelEntry) return 'Auto';
+    const suffix = selectedModelEntry.apiFormat === 'responses' ? ' · Responses API' : '';
+    return `${selectedModelEntry.label}${suffix}`;
+  }, [selectedModelEntry]);
 
   const ModelSelectorTrigger = forwardRef((props, ref) => (
     <div ref={ref} className="model-btn" {...props}>
@@ -695,7 +704,7 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
       const usage = formatCopilotMultiplier(model.multiplier);
       groups.get(providerId).options.push({
         id: model.id,
-        label: usage ? `${model.label} · ${usage}` : model.label,
+        label: [model.label, model.apiFormat === 'responses' ? 'Responses API' : null, usage].filter(Boolean).join(' · '),
         onClick: () => handleModelSelect(model.id)
       });
     }
@@ -742,7 +751,12 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
     const timeline = buildMessageTimeline(content, activities);
 
     return (
-      <div key={index} className={`message ${msg.role} ${isStreaming ? 'streaming' : ''}`}>
+      <div
+        key={index}
+        className={`message ${msg.role} ${isStreaming ? 'streaming' : ''}`}
+        data-testid="ai-sidebar-message"
+        data-streaming={isStreaming ? 'true' : 'false'}
+      >
         <div className="message-content">
           {isUser ? content : (
             <>
@@ -848,9 +862,9 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
           <p className="suggestions-title">Try asking:</p>
           <div className="suggestion-chips">
             {suggestions.map((s, i) => (
-              <button key={i} className="suggestion-chip" onClick={() => handleSuggestionClick(s.prompt)}>
+              <Chip key={i} size="sm" onClick={() => handleSuggestionClick(s.prompt)}>
                 {s.label}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -882,7 +896,7 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
           <div className="drag-border" />
         </div>
       )}
-      <div className="ai-sidebar">
+      <div className="ai-sidebar" data-testid="ai-sidebar">
         <div className="ai-sidebar-header">
           <span className="header-title">AI Assistant</span>
           <button className="icon-btn close-btn" onClick={handleClose} title="Close">
@@ -974,6 +988,7 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
             <div className="input-container">
               <textarea
                 ref={textareaRef}
+                data-testid="ai-sidebar-prompt-input"
                 value={input}
                 onChange={handleTextareaChange}
                 onKeyDown={handleKeyDown}
@@ -1008,6 +1023,7 @@ const AiChatSidebar = ({ collection, variant = 'sidebar' }) => {
                 ) : (
                   <button
                     className="send-btn"
+                    data-testid="ai-sidebar-send"
                     onClick={handleSubmit}
                     title="Send (Enter)"
                     disabled={!input.trim()}

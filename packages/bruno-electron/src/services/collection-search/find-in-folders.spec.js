@@ -52,7 +52,8 @@ describe('findCollectionsInFolders', () => {
     path: folderPath,
     status,
     collectionPaths,
-    importableFiles
+    importableFiles,
+    isInSearchLocations: false
   });
 
   const makeWorkspace = (collectionEntries, ...segments) => {
@@ -428,6 +429,129 @@ describe('findCollectionsInFolders', () => {
 
     await expect(findCollectionsInFolders([tempDir], { signal: controller.signal })).rejects.toMatchObject({
       name: 'AbortError'
+    });
+  });
+
+  it('finds collections in hidden and build folders but not in .git or node_modules when searching a whole repository', async () => {
+    const repository = makeFolder('repository');
+    makeBruCollection('Git', 'repository', '.git', 'hooks', 'git');
+    makeBruCollection('Fixture', 'repository', 'node_modules', 'package', 'fixture');
+    const hidden = makeBruCollection('Hidden', 'repository', '.hidden', 'hidden');
+    const built = makeBruCollection('Built', 'repository', 'build', 'built');
+    const dist = makeYmlCollection('Dist', 'repository', 'dist', 'dist');
+
+    const result = await findCollectionsInFolders([repository], { wholeRepository: true });
+
+    expect(result.collections).toEqual(expect.arrayContaining([
+      { path: hidden, name: 'Hidden' },
+      { path: built, name: 'Built' },
+      { path: dist, name: 'Dist' }
+    ]));
+    expect(result.collections).toHaveLength(3);
+    expect(result.brokenCollectionPaths).toEqual([]);
+  });
+
+  it('finds collections nested inside a cloned collection when searching a whole repository', async () => {
+    const repository = makeBruCollection('Root', 'repository');
+    const nested = makeYmlCollection('Nested', 'repository', 'examples', 'nested');
+    const broken = makeBrokenCollection('repository', 'examples', 'broken');
+
+    const result = await findCollectionsInFolders([repository], { wholeRepository: true });
+
+    expect(result.collections).toEqual(expect.arrayContaining([
+      { path: repository, name: 'Root' },
+      { path: nested, name: 'Nested' }
+    ]));
+    expect(result.collections).toHaveLength(2);
+    expect(result.brokenCollectionPaths).toEqual([broken]);
+  });
+
+  describe('search locations', () => {
+    const isInSearchLocations = async (pickedFolder, searchLocationPaths) => {
+      const result = await findCollectionsInFolders([pickedFolder], { searchLocationPaths });
+      return result.folders[0].isInSearchLocations;
+    };
+
+    it('marks a picked folder that is a search location', async () => {
+      const projects = makeFolder('projects');
+      makeBruCollection('Payments', 'projects', 'payments');
+
+      await expect(isInSearchLocations(projects, [projects])).resolves.toBe(true);
+    });
+
+    it('marks a picked folder inside a search location, however deep', async () => {
+      const documents = makeFolder('Documents');
+      const nested = makeFolder('Documents', 'bruno', 'team');
+      makeBruCollection('Payments', 'Documents', 'bruno', 'team', 'payments');
+
+      await expect(isInSearchLocations(nested, [documents])).resolves.toBe(true);
+    });
+
+    it('marks a picked folder inside any of several search locations', async () => {
+      const work = makeFolder('work');
+      const projects = makeFolder('projects');
+      const api = makeBruCollection('API', 'projects', 'api');
+
+      await expect(isInSearchLocations(api, [work, projects])).resolves.toBe(true);
+    });
+
+    it('does not mark a folder whose name only starts with the name of a search location', async () => {
+      const projects = makeFolder('projects');
+      const oldProjects = makeFolder('projects-old');
+      makeBruCollection('Payments', 'projects-old', 'payments');
+
+      await expect(isInSearchLocations(oldProjects, [projects])).resolves.toBe(false);
+    });
+
+    it('does not mark a folder that holds a search location', async () => {
+      const documents = makeFolder('Documents');
+      const bruno = makeFolder('Documents', 'bruno');
+      makeBruCollection('Payments', 'Documents', 'bruno', 'payments');
+      makeBruCollection('Orders', 'Documents', 'orders');
+
+      await expect(isInSearchLocations(documents, [bruno])).resolves.toBe(false);
+    });
+
+    it('matches a folder picked through a link by the folder the link points to', async () => {
+      const projects = makeFolder('projects');
+      const team = makeFolder('projects', 'team');
+      makeBruCollection('Payments', 'projects', 'team', 'payments');
+      const link = path.join(makeFolder('shortcuts'), 'team');
+      fs.symlinkSync(team, link, folderLinkType);
+
+      await expect(isInSearchLocations(link, [projects])).resolves.toBe(true);
+    });
+
+    it('matches a search location saved through a link by the folder the link points to', async () => {
+      const projects = makeFolder('projects');
+      const team = makeFolder('projects', 'team');
+      makeBruCollection('Payments', 'projects', 'team', 'payments');
+      const link = path.join(makeFolder('shortcuts'), 'projects');
+      fs.symlinkSync(projects, link, folderLinkType);
+
+      await expect(isInSearchLocations(team, [link])).resolves.toBe(true);
+    });
+
+    it('ignores a search location that does not exist', async () => {
+      const projects = makeFolder('projects');
+      makeBruCollection('Payments', 'projects', 'payments');
+
+      await expect(isInSearchLocations(projects, [path.join(tempDir, 'gone')])).resolves.toBe(false);
+    });
+
+    it('marks no folder when no search locations are given', async () => {
+      const projects = makeFolder('projects');
+      makeBruCollection('Payments', 'projects', 'payments');
+
+      const result = await findCollectionsInFolders([projects]);
+
+      expect(result.folders[0].isInSearchLocations).toBe(false);
+    });
+
+    it('does not mark a picked folder that cannot be read', async () => {
+      const projects = makeFolder('projects');
+
+      await expect(isInSearchLocations(path.join(projects, 'gone'), [projects])).resolves.toBe(false);
     });
   });
 });

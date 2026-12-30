@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import { IconShieldCheck } from '@tabler/icons';
-import Dropdown from 'components/Dropdown';
+import Popover from 'ui/Popover';
 import StyledWrapper from './StyledWrapper';
-import ToolHint from 'components/ToolHint';
+import Tooltip from 'ui/Tooltip';
 
 const JsSandboxMode = () => {
   const dropdownRef = useRef(null);
@@ -19,17 +19,17 @@ const JsSandboxMode = () => {
 
   const triggerIcon = (
     <div>
-      <ToolHint text="Safe Mode" toolhintId="JavascriptSandboxToolhintId" place="bottom">
+      <Tooltip content="Safe Mode" place="bottom">
         <div className="sandbox-icon safe-mode" data-testid="sandbox-mode-selector">
           <IconShieldCheck size={14} strokeWidth={2} />
         </div>
-      </ToolHint>
+      </Tooltip>
     </div>
   );
 
   return (
     <StyledWrapper className="flex" onKeyDown={handleKeyDown}>
-      <Dropdown onCreate={onDropdownCreate} icon={triggerIcon} placement="bottom-start">
+      <Popover onCreate={onDropdownCreate} icon={triggerIcon} placement="bottom-start">
         <div className="sandbox-dropdown">
           <div className="sandbox-header">JavaScript Sandbox</div>
           <div
@@ -51,7 +51,7 @@ const JsSandboxMode = () => {
             </div>
           </div>
         </div>
-      </Dropdown>
+      </Popover>
     </StyledWrapper>
   );
 };

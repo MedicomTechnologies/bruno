@@ -3,6 +3,7 @@ const { ipcMain } = require('electron');
 const { transientManager } = require('../services/transient');
 const { findCollectionsInFolders } = require('../services/collection-search/find-in-folders');
 const { readImportableFileText } = require('../services/collection-search/importable-files');
+const { readSearchLocationPaths } = require('./collection-scan');
 
 const MAX_FOLDERS_PER_SEARCH = 1000;
 const MAX_REQUEST_ID_LENGTH = 100;
@@ -19,6 +20,8 @@ const isFolderPathList = (paths) =>
   && paths.length <= MAX_FOLDERS_PER_SEARCH
   && paths.every((folderPath) => typeof folderPath === 'string' && path.isAbsolute(folderPath));
 
+const isOptionalBoolean = (value) => value === undefined || typeof value === 'boolean';
+
 const abortWhenPageIsGone = (sender, controller) => {
   const abort = () => controller.abort();
   PAGE_GONE_EVENTS.forEach((eventName) => sender.on(eventName, abort));
@@ -26,12 +29,15 @@ const abortWhenPageIsGone = (sender, controller) => {
 };
 
 const findInFolders = async (request, sender) => {
-  const { requestId, paths } = request || {};
+  const { requestId, paths, wholeRepository } = request || {};
   if (!isRequestId(requestId)) {
     throw new Error('A folder search needs a request id');
   }
   if (!isFolderPathList(paths)) {
     throw new Error(`A folder search needs 1 to ${MAX_FOLDERS_PER_SEARCH} absolute folder paths`);
+  }
+  if (!isOptionalBoolean(wholeRepository)) {
+    throw new Error('A folder search option must be true or false');
   }
   if (activeSearches.has(requestId)) {
     throw new Error(`Folder search ${requestId} is already running`);
@@ -41,9 +47,12 @@ const findInFolders = async (request, sender) => {
   const stopWatchingPage = abortWhenPageIsGone(sender, controller);
   activeSearches.set(requestId, controller);
   try {
+    const searchLocationPaths = await readSearchLocationPaths().catch(() => []);
     return await findCollectionsInFolders(paths, {
       signal: controller.signal,
-      excludedFolders: [transientManager.getRootDirectory()]
+      excludedFolders: [transientManager.getRootDirectory()],
+      wholeRepository,
+      searchLocationPaths
     });
   } catch (error) {
     if (controller.signal.aborted) {

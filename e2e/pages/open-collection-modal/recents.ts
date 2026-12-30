@@ -7,8 +7,7 @@ export const buildRecentsLocators = (page: Page) => {
   return {
     ...buildCollectionListLocators(page, 'recents'),
     emptyState,
-    emptyStateTitle: () => emptyState().getByRole('heading'),
-    openFolderButton: () => page.getByTestId('recents-open-folder')
+    emptyStateTitle: () => emptyState().getByRole('heading')
   };
 };
 
@@ -26,13 +25,5 @@ export const openRecentCollection = async (page: Page, name: string) => {
     const recents = buildRecentsLocators(page);
     await recents.row(name).hover();
     await recents.rowOpenButton(name).click();
-  });
-};
-
-export const switchToRecentCollection = async (page: Page, name: string) => {
-  await test.step(`Switch to "${name}" from its Recents row`, async () => {
-    const recents = buildRecentsLocators(page);
-    await recents.row(name).hover();
-    await recents.rowSwitchButton(name).click();
   });
 };

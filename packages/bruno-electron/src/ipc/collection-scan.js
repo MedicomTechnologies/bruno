@@ -7,6 +7,7 @@ const recentCollections = require('../services/recent-collections');
 const { transientManager } = require('../services/transient');
 const { CollectionScanner } = require('../services/collection-scan');
 const { buildScanLocations } = require('../services/collection-scan/locations');
+const { isWholeComputerLocation } = require('../services/collection-scan/scan');
 const { getHomePath } = require('../utils/home-path');
 
 const MAX_SCAN_ID_LENGTH = 100;
@@ -31,6 +32,10 @@ const readScanLocations = () => buildScanLocations({
   systemRoot: readSystemRoot(),
   isFolder
 });
+
+const readSearchLocationPaths = async () => (await readScanLocations())
+  .filter((location) => !isWholeComputerLocation(location))
+  .map((location) => location.path);
 
 const readRecents = () => {
   try {
@@ -75,7 +80,6 @@ const registerCollectionScanIpc = (mainWindow) => {
   });
   ipcMain.handle('renderer:collection-scan:start', (_event, request) => startCollectionScan(request));
   ipcMain.handle('renderer:collection-scan:cancel', (_event, request) => cancelCollectionScan(request));
-  ipcMain.handle('renderer:get-home-path', () => getHomePath());
   mainWindow.webContents.on('did-navigate', stopCollectionScan);
   mainWindow.webContents.on('render-process-gone', stopCollectionScan);
 };
@@ -84,5 +88,6 @@ module.exports = {
   startCollectionScan,
   cancelCollectionScan,
   stopCollectionScan,
+  readSearchLocationPaths,
   registerCollectionScanIpc
 };

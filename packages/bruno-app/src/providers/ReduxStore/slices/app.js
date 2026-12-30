@@ -19,7 +19,6 @@ import {
 
 const initialState = {
   isDragging: false,
-  idbConnectionReady: false,
   snapshotReady: false,
   snapshotHydration: {
     workspaceUid: null,
@@ -38,6 +37,7 @@ const initialState = {
   isEnvironmentSettingsModalOpen: false,
   isGlobalEnvironmentSettingsModalOpen: false,
   activePreferencesTab: 'general',
+  preferencesFocusSetting: null,
   preferences: {
     request: {
       sslVerification: true,
@@ -134,9 +134,6 @@ export const appSlice = createSlice({
   name: 'app',
   initialState,
   reducers: {
-    idbConnectionReady: (state) => {
-      state.idbConnectionReady = true;
-    },
     setSnapshotReady: (state, action) => {
       state.snapshotReady = action.payload;
     },
@@ -215,6 +212,12 @@ export const appSlice = createSlice({
     },
     updateActivePreferencesTab: (state, action) => {
       state.activePreferencesTab = action.payload.tab;
+    },
+    setPreferencesFocusSetting: (state, action) => {
+      state.preferencesFocusSetting = action.payload;
+    },
+    clearPreferencesFocusSetting: (state) => {
+      state.preferencesFocusSetting = null;
     },
     updateCookies: (state, action) => {
       state.cookies = action.payload;
@@ -299,7 +302,6 @@ export const appSlice = createSlice({
 });
 
 export const {
-  idbConnectionReady,
   setSnapshotReady,
   setSidebarState,
   startSnapshotHydrationSession,
@@ -314,6 +316,8 @@ export const {
   hideManageWorkspacePage,
   updatePreferences,
   updateActivePreferencesTab,
+  setPreferencesFocusSetting,
+  clearPreferencesFocusSetting,
   updateCookies,
   insertTaskIntoQueue,
   removeTaskFromQueue,

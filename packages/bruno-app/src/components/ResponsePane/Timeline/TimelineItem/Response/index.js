@@ -1,8 +1,8 @@
-import { useSelector } from 'react-redux';
 import { useTheme } from 'providers/Theme';
 import { formatSize } from 'utils/common';
 import BodyBlock from '../Common/Body/index';
 import Headers from '../Common/Headers/index';
+import { getBadgeStatus } from '../Common/Status/getBadgeStatus';
 
 const safeStringifyJSONIfNotString = (obj) => {
   if (obj === null || obj === undefined) return '';
@@ -14,23 +14,17 @@ const safeStringifyJSONIfNotString = (obj) => {
   }
 };
 
-const statusColor = (theme, statusCode) => {
-  if (statusCode >= 200 && statusCode < 300) return theme.requestTabPanel.responseOk;
-  if (statusCode >= 300 && statusCode < 400) return theme.colors.text.warning;
-  if (statusCode >= 400 && statusCode < 600) return theme.requestTabPanel.responseError;
-  return theme.colors.text.muted;
-};
-
 const ResponseMeta = ({ code, statusText, duration, size }) => {
   const { theme } = useTheme();
   const sizeLabel = typeof size === 'number' ? formatSize(size) : null;
+  const statusColor = theme.status[getBadgeStatus(code)]?.text ?? theme.colors.text.muted;
   const hasCode = code != null;
   const hasAny = hasCode || statusText || (typeof duration === 'number') || sizeLabel;
   if (!hasAny) return null;
   return (
     <div className="tl-response-meta">
       {(hasCode || statusText) && (
-        <span className="tl-response-meta-status" style={{ color: statusColor(theme, code) }}>
+        <span className="tl-response-meta-status" style={{ color: statusColor }}>
           {code} {statusText || ''}
         </span>
       )}
@@ -44,8 +38,6 @@ const ResponseMeta = ({ code, statusText, duration, size }) => {
 
 const Response = ({ collection, response, item }) => {
   let { status, statusCode, statusText, dataBuffer, headers, data, error, duration, size } = response || {};
-  const maxPreviewSizeMB = useSelector((state) => state.app.preferences.response.maxPreviewSizeMB);
-  const isLoaded = size > maxPreviewSizeMB * 1024 * 1024;
   if (!dataBuffer) {
     dataBuffer = Buffer.from(safeStringifyJSONIfNotString(data))?.toString('base64');
   }
@@ -67,7 +59,7 @@ const Response = ({ collection, response, item }) => {
         headers={headers}
         item={{ ...item, response: { ...response, dataBuffer, status: statusCode ?? status } }}
         type="response"
-        isLoaded={isLoaded}
+        isBodyHeldBack={Boolean(response?.isBodyHeldBack)}
       />
     </>
   );

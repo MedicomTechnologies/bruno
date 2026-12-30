@@ -26,6 +26,14 @@ export const buildPreferencesLocators = (page: Page) => ({
     /** Validation message under the "Max Preview Size (in MB)" field */
     maxPreviewSizeError: () => page.getByTestId('maxPreviewSizeMB-error')
   },
+  /** Locators on the Cache tab */
+  cache: {
+    /** The switch that turns the file cache on or off; its checkbox is hidden */
+    fileEnabledToggle: () => page.getByTestId('cache.file.enabled'),
+    fileEnabledCheckbox: () => page.getByTestId('cache.file.enabled').getByRole('checkbox'),
+    fileSize: () => page.getByTestId('cache.file.size'),
+    fileClearButton: () => page.getByTestId('cache.file.clear')
+  },
   /** Locators on the Keybindings tab, each takes the action id (e.g. `triggerAutocomplete`) */
   keybindings: {
     /** The switch that turns all keybindings on or off; its checkbox is hidden, the label is clickable */
@@ -137,8 +145,8 @@ export const setRequestTimeoutPreference = async (page: Page, value: string) => 
   });
 };
 
-const HTTP_VERSION_LABELS = { auto: 'Auto', http1: 'HTTP/1.1', http2: 'HTTP/2' } as const;
-export type HttpVersionPreference = keyof typeof HTTP_VERSION_LABELS;
+export type HttpVersionPreference = 'auto' | '1.1' | '2';
+const HTTP_VERSION_LABELS: Record<HttpVersionPreference, string> = { auto: 'Auto', 1.1: 'HTTP/1.1', 2: 'HTTP/2' };
 
 /* Set the global "HTTP Version" preference (General tab). Closing the Preferences
  * tab unmounts the form, which flushes its debounced save.

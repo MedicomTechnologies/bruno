@@ -1,6 +1,12 @@
 const { ipcRenderer, contextBridge, webUtils, shell } = require('electron');
 const { isBenchmarkEnabled } = require('./utils/benchmark');
 const {
+  invokeChannels,
+  sendChannels,
+  isAllowedEventChannel,
+  assertAllowedChannel
+} = require('./ipc/ipc-allowlist');
+const {
   recordIpcInvokeStart,
   recordIpcInvokeEnd,
   drainIpcEvents
@@ -30,9 +36,19 @@ const invokeWithBenchmark = async (channel, ...args) => {
 };
 
 contextBridge.exposeInMainWorld('ipcRenderer', {
-  invoke: (channel, ...args) => invokeWithBenchmark(channel, ...args),
-  send: (channel, ...args) => ipcRenderer.send(channel, ...args),
+  invoke: (channel, ...args) => {
+    // PHI guard: a page script can only call channels the app registers.
+    assertAllowedChannel(channel, invokeChannels);
+    return invokeWithBenchmark(channel, ...args);
+  },
+  send: (channel, ...args) => {
+    assertAllowedChannel(channel, sendChannels);
+    return ipcRenderer.send(channel, ...args);
+  },
   on: (channel, handler) => {
+    if (!isAllowedEventChannel(channel)) {
+      throw new Error('Blocked IPC channel');
+    }
     // Deliberately strip event as it includes `sender`
     const subscription = (event, ...args) => {
       // Ensure args is always an array to prevent undefined errors

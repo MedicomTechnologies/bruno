@@ -370,7 +370,8 @@ app.on('ready', async () => {
       width: 350,
       height: 250,
       webPreferences: {
-        nodeIntegration: false
+        nodeIntegration: false,
+        contextIsolation: true
       }
     });
     aboutWindow.removeMenu();
